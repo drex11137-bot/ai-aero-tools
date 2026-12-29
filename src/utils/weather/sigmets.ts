@@ -5,10 +5,8 @@
 import { z } from "zod";
 
 import { distanceNm, intermediatePoint, type GeoPoint } from "../geodesy";
-import { USER_AGENT } from "../user-agent";
+import { getAviationWeatherJson } from "./aviation-weather";
 
-const BASE_URL = "https://aviationweather.gov/api/data";
-const TIMEOUT_MS = 15_000;
 const NM_PER_DEGREE_LATITUDE = 60;
 
 export interface Sigmet {
@@ -96,17 +94,6 @@ function fromUs(record: z.infer<typeof usRecord>): Sigmet {
   };
 }
 
-async function getList(path: string): Promise<unknown[]> {
-  const response = await fetch(`${BASE_URL}/${path}`, {
-    headers: { "User-Agent": USER_AGENT, Accept: "application/json" },
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  });
-  if (response.status === 204) return [];
-  if (!response.ok) throw new Error(`aviationweather.gov answered HTTP ${String(response.status)}`);
-  const body: unknown = await response.json();
-  return Array.isArray(body) ? (body as unknown[]) : [];
-}
-
 /** Records that fail validation are skipped, so one malformed SIGMET does not hide the others. */
 function parseEach<T>(records: unknown[], schema: z.ZodType<T>): T[] {
   return records.flatMap((record) => {
@@ -118,8 +105,8 @@ function parseEach<T>(records: unknown[], schema: z.ZodType<T>): T[] {
 /** All SIGMETs in force at `now`. Throws only when both lists fail to load. */
 export async function fetchCurrentSigmets(now: Date = new Date()): Promise<Sigmet[]> {
   const [international, us] = await Promise.allSettled([
-    getList("isigmet?format=json"),
-    getList("airsigmet?format=json"),
+    getAviationWeatherJson("isigmet?format=json"),
+    getAviationWeatherJson("airsigmet?format=json"),
   ]);
   if (international.status === "rejected" && us.status === "rejected") {
     throw new Error(`SIGMETs unavailable: ${String(international.reason)}; ${String(us.reason)}`);
