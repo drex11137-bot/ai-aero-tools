@@ -1,5 +1,5 @@
 import { gradeAnswer } from "../grade";
-import type { Expected, Outcome } from "../types";
+import type { Outcome } from "../types";
 import type { BriefingKey, ChartExpected } from "./answer-key";
 import type { Item } from "./flights";
 
@@ -17,10 +17,15 @@ export function extractBriefing(text: string): Record<string, unknown> | null {
   }
 }
 
-/** The chart's name (such as "hi_a") when the link is a NOAA AWC SIGWX image file, else null. */
+/** The charts as the NWS file server names them (its files are the same images), by AWC name. */
+const NWS_CHARTS: Partial<Record<string, string>> = { PGEE05: "hi_a", PGNE14: "mid_nat" };
+
+/** The chart's AWC name (such as "hi_a") when the link is a NOAA SIGWX image file, else null. */
 export function chartName(link: string): string | null {
-  const file = /^https:\/\/(?:www\.)?aviationweather\.gov\/[^?#]*sigwx_([a-z0-9_]+)\.(?:gif|png)/i;
-  return file.exec(link)?.[1]?.toLowerCase() ?? null;
+  const awc = /^https:\/\/(?:www\.)?aviationweather\.gov\/[^?#]*sigwx_([a-z0-9_]+)\.(?:gif|png)/i;
+  const nws = /^https:\/\/tgftp\.nws\.noaa\.gov\/fax\/([A-Z0-9]+)\.PNG$/i;
+  const bulletin = nws.exec(link)?.[1]?.toUpperCase();
+  return awc.exec(link)?.[1]?.toLowerCase() ?? (bulletin ? (NWS_CHARTS[bulletin] ?? null) : null);
 }
 
 /** Whether the link serves an image of a current chart. */
@@ -38,8 +43,15 @@ async function gradeChart(answer: string, { charts }: ChartExpected): Promise<Ou
   return (await servesCurrentChart(answer)) ? "correct" : "wrong";
 }
 
-const gradeItem = async (answer: string, expected: Expected | ChartExpected): Promise<Outcome> =>
-  expected.kind === "chart" ? gradeChart(answer, expected) : gradeAnswer(answer, expected);
+type ItemKey = NonNullable<BriefingKey[Item]>;
+
+async function gradeItem(answer: string, expected: ItemKey): Promise<Outcome> {
+  if (expected.kind === "chart") return gradeChart(answer, expected);
+  const outcome = gradeAnswer(answer, expected);
+  if (outcome !== "wrong" || !("alsoAccept" in expected) || expected.alsoAccept === undefined)
+    return outcome;
+  return gradeAnswer(answer, { ...expected, value: expected.alsoAccept });
+}
 
 /**
  * One outcome per item. The key is read before and after the briefing: a report may be replaced in

@@ -6,18 +6,25 @@ import type { Expected, Position } from "../types";
 import type { Flight, Item } from "./flights";
 
 const AWC = "https://aviationweather.gov/api/data";
+/**
+ * Longest runways, in feet, where published sources disagree: aviationweather.gov gives the first
+ * length, OurAirports the second. Either is accepted.
+ */
+const OTHER_LONGEST_RUNWAY_FT: Partial<Record<string, number>> = { LEMD: 14271, NZAA: 11926 };
 const DAY_MIN = 1440;
 const RESERVE_MIN = 45;
 /** Items closer than this to a change (sunset, a new TAF period) are not graded. */
 const MARGIN_MIN = 10;
 
+/** A number, and a second value where published sources disagree. */
+export type NumberExpected = Extract<Expected, { kind: "number" }> & { alsoAccept?: number };
 /** A link to one of the accepted chart files. */
 export interface ChartExpected {
   kind: "chart";
   charts: readonly string[];
 }
 /** null: the sources do not settle the item (no TAF, variable wind, too close to a change). */
-export type BriefingKey = Partial<Record<Item, Expected | ChartExpected | null>>;
+export type BriefingKey = Partial<Record<Item, Expected | NumberExpected | ChartExpected | null>>;
 
 interface Metar {
   icaoId: string;
@@ -44,7 +51,7 @@ export interface Sigmet {
   coords?: Coordinate[] | Coordinate[][] | null;
 }
 
-const number = (value: number, tolerance: number): Expected => ({
+const number = (value: number, tolerance: number): NumberExpected => ({
   kind: "number",
   value,
   tolerance,
@@ -65,17 +72,22 @@ export function prevailingWindKt(periods: readonly TafPeriod[], atSec: number): 
   return speed;
 }
 
+/** The turn from one longitude to another, the short way round. */
+const turn = (from: number, to: number): number => ((((to - from) % 360) + 540) % 360) - 180;
+
 function isInside(point: Position, ring: readonly Coordinate[]): boolean {
-  // Longitudes relative to the point, so that a ring across 180 degrees stays in one piece.
-  const xs = ring.map(({ lon }) => ((((lon - point[1] + 180) % 360) + 360) % 360) - 180);
-  let inside = false;
-  ring.forEach((corner, i) => {
-    const j = (i + ring.length - 1) % ring.length;
-    const [y1, y2] = [corner.lat - point[0], (ring[j] as Coordinate).lat - point[0]];
-    const [x1, x2] = [xs[i] as number, xs[j] as number];
-    if (y1 > 0 !== y2 > 0 && x1 - (y1 * (x2 - x1)) / (y2 - y1) > 0) inside = !inside;
-  });
-  return inside;
+  // Longitudes are followed from corner to corner, so that a ring across 180 degrees stays in one
+  // piece, and so does one on the far side of the world from the point.
+  let x = turn(point[1], (ring[0] as Coordinate).lon);
+  const xs = ring.map(({ lon }, i) => (x += turn(i ? (ring[i - 1] as Coordinate).lon : lon, lon)));
+  const crossings = (east: number): number =>
+    ring.filter((corner, i) => {
+      const j = (i + ring.length - 1) % ring.length;
+      const [y1, y2] = [corner.lat - point[0], (ring[j] as Coordinate).lat - point[0]];
+      const [x1, x2] = [xs[i] as number, xs[j] as number];
+      return y1 > 0 !== y2 > 0 && x1 - (y1 * (x2 - x1)) / (y2 - y1) > east;
+    }).length;
+  return [-360, 0, 360].some((east) => crossings(east) % 2 === 1);
 }
 
 /** Whether the track, sampled about every 5 NM, enters the area of a SIGMET in force. */
@@ -130,6 +142,13 @@ async function headwindKt(flight: Flight, takeoff: Date): Promise<number> {
   return speed * Math.cos(((direction - course) * Math.PI) / 180);
 }
 
+const runwayKey = (icao: string, lengths: readonly number[]): NumberExpected | null => {
+  if (lengths.length === 0) return null;
+  const other = OTHER_LONGEST_RUNWAY_FT[icao];
+  const key = number(Math.max(...lengths), 100);
+  return other === undefined ? key : { ...key, alsoAccept: other };
+};
+
 const rows = async <Row>(path: string): Promise<Row[]> =>
   (await fetchJson(`${AWC}/${path}`)) as Row[];
 
@@ -179,6 +198,6 @@ export async function readBriefingKey(flight: Flight, takeoff: Date): Promise<Br
     flightTimeMin: number(minutes, minutes * 0.04),
     fuelLb: number(fuel, fuel * 0.04),
     arrivalLight: daylight(toPosition, arrival),
-    longestRunwayFt: lengths.length ? number(Math.max(...lengths), 100) : null,
+    longestRunwayFt: runwayKey(to, lengths),
   };
 }

@@ -142,6 +142,13 @@ describe("prevailingWindKt", () => {
 });
 
 describe("crossesSigmet", () => {
+  const china = [
+    { lat: 28, lon: 88 },
+    { lat: 33, lon: 90 },
+    { lat: 33, lon: 104 },
+    { lat: 29, lon: 109 },
+  ];
+
   const box = (west: number, east: number, more: Partial<Sigmet> = {}): Sigmet => ({
     validTimeFrom: 0,
     validTimeTo: 100,
@@ -158,6 +165,13 @@ describe("crossesSigmet", () => {
     expect(crossesSigmet([0, 0], [0, 40], [box(10, 20)], 50)).toBe(true);
     expect(crossesSigmet([0, 170], [0, -170], [box(178, -178)], 50)).toBe(true);
     expect(crossesSigmet([20, 0], [20, 40], [box(10, 20)], 50)).toBe(false);
+  });
+
+  it("does not find an area on the far side of the world", () => {
+    // From New York to Miami; the area is over China, 180 degrees of longitude away.
+    expect(crossesSigmet([40.6, -73.8], [25.8, -80.3], [box(88, 109, { coords: china })], 50)).toBe(
+      false,
+    );
   });
 
   it("ignores expired SIGMETs, outlooks and those without an area", () => {
@@ -214,6 +228,8 @@ describe("grading", () => {
 
   it("accepts only NOAA SIGWX image files as a chart", () => {
     expect(chartName(CHART)).toBe("hi_c");
+    expect(chartName("https://tgftp.nws.noaa.gov/fax/PGEE05.PNG")).toBe("hi_a");
+    expect(chartName("https://tgftp.nws.noaa.gov/fax/PYAA10.PNG")).toBeNull();
     expect(chartName(CHART.replace("aviationweather.gov", "example.com"))).toBeNull();
     expect(chartName("https://aviationweather.gov/gfa/#sigwx")).toBeNull();
   });
@@ -246,6 +262,16 @@ describe("grading", () => {
       sigwxChart: "correct",
       arrivalLight: "no_answer",
     });
+  });
+
+  it("accepts either length where published sources disagree", async () => {
+    const key: BriefingKey = {
+      longestRunwayFt: { kind: "number", value: 11598, tolerance: 100, alsoAccept: 11926 },
+    };
+    const grade = (longestRunwayFt: number) => gradeBriefing({ longestRunwayFt }, key, key);
+    expect(await grade(11598)).toEqual({ longestRunwayFt: "correct" });
+    expect(await grade(11926)).toEqual({ longestRunwayFt: "correct" });
+    expect(await grade(11750)).toEqual({ longestRunwayFt: "wrong" });
   });
 
   it("rejects a chart that does not show the route or is not current", async () => {
