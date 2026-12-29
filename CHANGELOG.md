@@ -2,6 +2,12 @@
 
 All notable changes to `ai-aero-tools` are documented here. The project follows [Semantic Versioning](https://semver.org).
 
+## [3.1.17] - 2026-12-29
+
+### Fixed
+
+- One dropped request no longer costs a report. Requests to aviationweather.gov and Open-Meteo and chart downloads are tried a second time after a connection error, a timeout or HTTP 429, 502, 503 or 504 ([#64](https://github.com/orad86/ai-aero-tools/issues/64)). Before, only Open-Meteo requests were, and only after HTTP 429 or 503.
+
 ## [3.1.15] - 2026-12-25
 
 ### Fixed

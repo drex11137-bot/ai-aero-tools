@@ -8,6 +8,8 @@ Every tool returns `{ success: true, data }` or `{ success: false, error }`, and
 
 Every value comes from a named source; nothing is estimated where a source has no data.
 
+<a id="retries"></a>**Retries:** a request to aviationweather.gov or Open-Meteo, or for a chart, that ends in a connection error, a timeout or HTTP 429, 502, 503 or 504 is made once more, after its `Retry-After` (at most 5 s) or 1 s. It is not repeated when the first try took over 20 s. Data that is still missing after that is reported as missing.
+
 ### `get_metar_taf`
 
 Latest METAR and current TAF from NOAA's Aviation Weather Center (aviationweather.gov), raw and decoded.
@@ -107,7 +109,7 @@ Forecast wind and temperature at a flight level from NOAA GFS through Open-Meteo
 | `flightLevel` | 10–530                                         | e.g. 340                                                 |
 | `timeUtc`     | ISO-8601?                                      | Default the current hour; 24 hours back to 16 days ahead |
 
-A request Open-Meteo answers with HTTP 429 or 503 is retried once, after its `Retry-After` (at most 5 s) or 1 s. Returns per point `windDirectionDeg` (true), `windSpeedKt`, `temperatureC`, `isaDeviationC`; a `summary` (vector-mean wind, strongest wind); `chart`, the URL of a wind/temperature chart that shows the points, for reference (WAFC London on ippc.no when every point is on it, otherwise NOAA AWC; `get_weather_chart` returns the image); `method` and `source`.
+A request that fails in passing is retried once (see [Retries](#retries)). Returns per point `windDirectionDeg` (true), `windSpeedKt`, `temperatureC`, `isaDeviationC`; a `summary` (vector-mean wind, strongest wind); `chart`, the URL of a wind/temperature chart that shows the points, for reference (WAFC London on ippc.no when every point is on it, otherwise NOAA AWC; `get_weather_chart` returns the image); `method` and `source`.
 
 ```ts
 await handlers.get_winds_aloft({
