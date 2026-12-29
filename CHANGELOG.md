@@ -2,6 +2,12 @@
 
 All notable changes to `ai-aero-tools` are documented here. The project follows [Semantic Versioning](https://semver.org).
 
+## [3.1.22] - 2026-12-29
+
+### Added
+
+- [ROADMAP.md](ROADMAP.md): the steps of planning a flight, what works at each and what is missing, linked from the README and CONTRIBUTING ([#88](https://github.com/orad86/ai-aero-tools/issues/88)). The tools are unchanged.
+
 ## [3.1.21] - 2026-12-29
 
 ### Added
