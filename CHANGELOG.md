@@ -2,6 +2,12 @@
 
 All notable changes to `ai-aero-tools` are documented here. The project follows [Semantic Versioning](https://semver.org).
 
+## [3.1.21] - 2026-12-29
+
+### Added
+
+- README: a link to the [Glama listing](https://glama.ai/mcp/servers/orad86/ai-aero-tools), with its score badge, and `glama.json` naming the maintainer ([#77](https://github.com/orad86/ai-aero-tools/issues/77)). The tools are unchanged.
+
 ## [3.1.20] - 2026-12-29
 
 ### Fixed
