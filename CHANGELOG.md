@@ -2,6 +2,13 @@
 
 All notable changes to `ai-aero-tools` are documented here. The project follows [Semantic Versioning](https://semver.org).
 
+## [3.1.18] - 2026-12-29
+
+### Added
+
+- Benchmark: complete preflight briefings for ten flights, with 12 or 13 items each from the FAA standard briefing, graded item by item and as a whole ([#62](https://github.com/orad86/ai-aero-tools/issues/62)). `npm run bench:briefing:check` checks the answer key against the tools for free. The package itself is unchanged.
+- Benchmark: briefing results, and a table of when the tools help and when they do not, in [bench/README.md](bench/README.md#when-are-the-tools-useful).
+
 ## [3.1.17] - 2026-12-29
 
 ### Fixed
