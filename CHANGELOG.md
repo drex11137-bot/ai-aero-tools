@@ -2,6 +2,12 @@
 
 All notable changes to `ai-aero-tools` are documented here. The project follows [Semantic Versioning](https://semver.org).
 
+## [3.1.19] - 2026-12-29
+
+### Fixed
+
+- `analyze_sigwx_charts` and `detect_weather_hazards` no longer report a SIGMET from the far side of the world as being on the route. An area about 180 degrees of longitude away was measured as 0 NM: a SIGMET over China showed up on New York to Miami ([#68](https://github.com/orad86/ai-aero-tools/issues/68)).
+
 ## [3.1.15] - 2026-12-25
 
 ### Fixed

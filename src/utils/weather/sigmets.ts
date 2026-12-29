@@ -4,7 +4,7 @@
 
 import { z } from "zod";
 
-import { distanceNm, intermediatePoint, type GeoPoint } from "../geodesy";
+import { distanceNm, intermediatePoint, normalizeLongitude, type GeoPoint } from "../geodesy";
 import { USER_AGENT } from "../user-agent";
 
 const BASE_URL = "https://aviationweather.gov/api/data";
@@ -147,13 +147,15 @@ export async function fetchCurrentSigmets(now: Date = new Date()): Promise<Sigme
  */
 export function distanceToAreaNm(point: GeoPoint, area: readonly GeoPoint[]): number {
   const longitudeScale = Math.cos((point.latitude * Math.PI) / 180) * NM_PER_DEGREE_LATITUDE;
-  // Longitude difference wrapped to -180..180, so areas across the antimeridian measure correctly.
-  const deltaLongitude = (longitude: number) =>
-    ((((longitude - point.longitude) % 360) + 540) % 360) - 180;
-  const xy = area.map((vertex) => ({
-    x: deltaLongitude(vertex.longitude) * longitudeScale,
-    y: (vertex.latitude - point.latitude) * NM_PER_DEGREE_LATITUDE,
-  }));
+  // The outline is followed corner to corner, each step the short way round, so an area across the
+  // antimeridian stays in one piece, and so does one on the far side of the world from the point.
+  let from = point.longitude;
+  let east = 0;
+  const xy = area.map(({ latitude, longitude }) => {
+    east += normalizeLongitude(longitude - from);
+    from = longitude;
+    return { x: east * longitudeScale, y: (latitude - point.latitude) * NM_PER_DEGREE_LATITUDE };
+  });
   let isInside = false;
   let nearest = Infinity;
   for (const [index, current] of xy.entries()) {
