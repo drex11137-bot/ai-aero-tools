@@ -143,14 +143,23 @@ export function weatherBlock(airports: readonly BriefingAirport[]): string {
   );
 }
 
-const notamBox = (notam: BriefingNotam) =>
-  `<div class="notam ${notam.category}">${escapeHtml(notam.text)}</div>`;
+/** "2027-01-15 16:00Z" from an ISO-8601 UTC time. */
+const shortUtc = (iso: string) => `${new Date(iso).toISOString().slice(0, 16).replace("T", " ")}Z`;
+
+function notamBox(notam: BriefingNotam): string {
+  const upcoming = notam.upcomingFromUtc
+    ? `<strong>UPCOMING, from ${escapeHtml(shortUtc(notam.upcomingFromUtc))}</strong>\n`
+    : "";
+  return `<div class="notam ${notam.category}">${upcoming}${escapeHtml(notam.text)}</div>`;
+}
 
 function emptyNotamList(notams: BriefingAirport["notams"]): string {
   const source = escapeHtml(notams?.source ?? "");
-  return notams?.isPossiblyIncomplete
-    ? `<p class="muted">No NOTAMs found (${source}); the list may be incomplete.</p>`
-    : `<p class="muted">No NOTAMs in force (${source}).</p>`;
+  if (notams?.isPossiblyIncomplete)
+    return `<p class="muted">No NOTAMs found (${source}); the list may be incomplete.</p>`;
+  return notams?.isNearTermOnly
+    ? `<p class="muted">No NOTAMs for today and tomorrow (${source}).</p>`
+    : `<p class="muted">No NOTAMs in force or upcoming (${source}).</p>`;
 }
 
 function notamList(airport: BriefingAirport): string {

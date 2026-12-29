@@ -2,6 +2,15 @@
 
 All notable changes to `ai-aero-tools` are documented here. The project follows [Semantic Versioning](https://semver.org).
 
+## [3.1.20] - 2026-12-29
+
+### Fixed
+
+- `get_notams` and the briefing include NOTAMs that have not started yet. SkyLink leaves them out unless asked, so an airport closure next month was missing without a word ([#66](https://github.com/orad86/ai-aero-tools/issues/66)). Each NOTAM now says whether it `isUpcoming` and gives its D) `schedule`; the briefing heads it "UPCOMING, from" and its start time.
+- `get_notams` reports a stale or unavailable SkyLink feed in `isPossiblyIncomplete` and `notes`, and asks Notamify when that feed returned nothing. Before, it read as "no NOTAMs".
+- `get_notams` says when the list comes from Notamify, which is asked for today and tomorrow only.
+- The briefing says when its NOTAMs come from Notamify and so cover today and tomorrow only.
+
 ## [3.1.19] - 2026-12-29
 
 ### Fixed
