@@ -8,6 +8,19 @@ All notable changes to `ai-aero-tools` are documented here. The project follows 
 
 - `analyze_sigwx_charts` and `detect_weather_hazards` no longer report a SIGMET from the far side of the world as being on the route. An area about 180 degrees of longitude away was measured as 0 NM: a SIGMET over China showed up on New York to Miami ([#68](https://github.com/orad86/ai-aero-tools/issues/68)).
 
+## [3.1.18] - 2026-12-29
+
+### Added
+
+- Benchmark: complete preflight briefings for ten flights, with 12 or 13 items each from the FAA standard briefing, graded item by item and as a whole ([#62](https://github.com/orad86/ai-aero-tools/issues/62)). `npm run bench:briefing:check` checks the answer key against the tools for free. The package itself is unchanged.
+- Benchmark: briefing results, and a table of when the tools help and when they do not, in [bench/README.md](bench/README.md#when-are-the-tools-useful).
+
+## [3.1.17] - 2026-12-29
+
+### Fixed
+
+- One dropped request no longer costs a report. Requests to aviationweather.gov and Open-Meteo and chart downloads are tried a second time after a connection error, a timeout or HTTP 429, 502, 503 or 504 ([#64](https://github.com/orad86/ai-aero-tools/issues/64)). Before, only Open-Meteo requests were, and only after HTTP 429 or 503.
+
 ## [3.1.15] - 2026-12-25
 
 ### Fixed
