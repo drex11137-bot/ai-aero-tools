@@ -432,6 +432,7 @@ Generate a complete flight briefing document for a flight given inline. From the
 | `notams[].notams` | object[] ≤2000 items | yes |  |  |
 | `notams[].notams[].id` | string ≤100 chars |  |  |  |
 | `notams[].notams[].qcode` | string ≤10 chars \| null |  |  |  |
+| `notams[].notams[].startUtc` | string ≤40 chars \| null |  |  |  |
 | `notams[].notams[].text` | string 1–20000 chars | yes |  |  |
 | `navLog` | object |  |  | generate_nav_log output, embedded instead of the briefing's own nav log |
 | `navLog.formattedHtml` | string 1–8000000 chars | yes |  | formattedHtml from generate_nav_log |
@@ -940,7 +941,7 @@ Example:
 
 ### `get_notams`
 
-Get the NOTAMs in force for an airport or FIR/UIR by ICAO code (e.g. LLBG, LLLL). Needs SKYLINK_NOTAM_API_KEY (SkyLink, FAA SWIM feed: worldwide where the FAA receives them, strongest in the US) or NOTAMIFY_API_KEY; with both, the second is the fallback. An airport answer from SkyLink includes its FIR's NOTAMs (see each NOTAM's location). Returns notams[] with id, location, qcode, startUtc, endUtc, isPermanent, text, summary (Notamify only) and geo (centre, radius, polygon and altitude bounds parsed from the Q-line and text), plus the source and isPossiblyIncomplete. Pairs well with: get_airport, render_notam_map.
+Get the NOTAMs in force and upcoming for an airport or FIR/UIR by ICAO code (e.g. LLBG, LLLL). Needs SKYLINK_NOTAM_API_KEY (SkyLink, FAA SWIM feed: worldwide where the FAA receives them, strongest in the US) or NOTAMIFY_API_KEY; with both, the second is the fallback. An airport answer from SkyLink includes its FIR's NOTAMs (see each NOTAM's location). Returns notams[] with id, location, qcode, startUtc, endUtc, isPermanent, isUpcoming (not started yet), schedule (active hours or days), text, summary (Notamify only) and geo (centre, radius, polygon and altitude bounds parsed from the Q-line and text), plus the source and isPossiblyIncomplete (stale feed or failed source). Pairs well with: get_airport, render_notam_map.
 
 - **Requires:** `SKYLINK_NOTAM_API_KEY` or `NOTAMIFY_API_KEY`
 - **Optional:** `AERO_CACHE_DYNAMODB_TABLE`
