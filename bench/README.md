@@ -1,6 +1,9 @@
 # Benchmark
 
-Does a model answer aviation questions better with these tools? The same 62 questions go to the same model, in the same words, four times:
+Does a model do aviation work better with these tools? Two tests, each giving the same model the same words in every arm:
+
+- **[Questions](#questions-results)**: 62 single questions.
+- **[Flight briefings](#flight-briefings)**: ten complete preflight briefings, graded item by item and as a whole.
 
 | Arm    | What the model gets                                                                                                             |
 | ------ | ------------------------------------------------------------------------------------------------------------------------------- |
@@ -9,7 +12,41 @@ Does a model answer aviation questions better with these tools? The same 62 ques
 | `web`  | The provider's web search and page reading, plus the code sandbox. GitHub is blocked, because this repository holds the answers |
 | `aero` | Every ai-aero-tools tool, less those whose required key is not set                                                              |
 
-## Results
+## Flight briefings
+
+No results yet: the paid run has not been made.
+
+A briefing is where a pilot or dispatcher needs many facts at once, all current and all right, so the main score is **whole briefing right**: every graded item correct. Item scores, wrong items and unknown items are reported beside it.
+
+Each of ten flights ([flights.ts](briefing/flights.ts)) departs on the first full hour at least two hours after the question. The items follow the FAA standard briefing ([AIM 7-1-5](https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap7_section_1.html)) and the preflight information in 14 CFR 91.103:
+
+| Standard briefing    | Items asked                                                                                                | Answer key, read directly                                            |
+| -------------------- | ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Adverse conditions   | A SIGMET in force on the track; link to the current significant weather chart (flights at FL340)           | aviationweather.gov SIGMET areas; the chart file itself              |
+| Current conditions   | QNH at departure, flight category at destination and alternate, crosswind on a given runway at destination | aviationweather.gov METAR; runway heading from OurAirports           |
+| Destination forecast | Prevailing wind forecast for the arrival time                                                              | aviationweather.gov TAF                                              |
+| Winds aloft          | Headwind at cruise level at the midpoint                                                                   | GFS from Open-Meteo                                                  |
+| 14 CFR 91.103        | Distance, flight time, fuel with reserve, day or night arrival, longest runway at destination              | [reference.ts](reference.ts), and aviationweather.gov for the runway |
+
+**Left out**, because code cannot grade them fairly: the synopsis and the en route forecast (free text), NOTAMs (no free source to grade against, and the package needs a key for them) and ATC delays (no tool). What is drawn on the chart is not graded either, only whether the link gives the right, current chart.
+
+How it is graded ([grade.ts](briefing/grade.ts)):
+
+- The reply ends with `ANSWER:` and a JSON object. Each item is correct, wrong, unknown or missing.
+- The key is read before and after each briefing. If a report was replaced in between, either value is right.
+- An item is not graded when the sources do not settle it: no report, a variable wind, or an arrival within ten minutes of a TAF change, sunrise or sunset.
+- The arrival time, fuel and arrival items build on the wind, so one wrong wind can cost several items, as it would in a real briefing.
+- Time is measured from question to briefing, with the time the tools themselves take.
+- The tools run on your computer, the web search at the provider. On a slow connection the `aero` arm loses charts (0.6 to 1 MB each) to timeouts, so check the connection before a paid run: `npm run bench:briefing:check` should agree in full.
+
+By default the arms are `none`, `web` and `aero`. The flights, the items and their tolerances were fixed before the first paid run. The author of the tools chose them, though from the FAA list. Ten flights give wide intervals.
+
+```bash
+npm run bench:briefing:check                    # free: briefs each flight with the tools alone, no model
+npm run bench:briefing -- --max-cost 10         # paid, same options as below; --cases takes the start of a flight id
+```
+
+## Questions: results
 
 `gpt-6.2-sol` at medium effort, ai-aero-tools 3.1.14, 25 December 2026. One run of each question in each arm, $4.21 in total, no attempts dropped.
 
@@ -39,7 +76,7 @@ Does a model answer aviation questions better with these tools? The same 62 ques
 
 This is one run of one model. An [earlier run](https://github.com/orad86/ai-aero-tools/pull/55) had 44 easier questions and no `web` arm; its scores do not compare with these.
 
-## Questions
+## Questions: what is asked
 
 | Category     | Questions | Where the expected answer comes from                                                           |
 | ------------ | --------- | ---------------------------------------------------------------------------------------------- |
@@ -64,7 +101,7 @@ The reply must end with `ANSWER: <value>` or `ANSWER: UNKNOWN`. Code compares th
 - Without tools the `live` questions cannot be answered. Read the category table, not only the total.
 - The `airport` and `live` answers and the `aero` arm share a source, aviationweather.gov, so those questions test whether the model fetches and reads the data, not whether the source is right.
 - Many `navigation` and `chained` questions need data that the `none` and `code` arms cannot look up. The fair comparison there is with `web`.
-- Questions that the tools fail stay in. Two need US fixes that `get_waypoint` does not have ([#57](https://github.com/orad86/ai-aero-tools/issues/57)), and no tool has navaid frequencies.
+- Questions that the tools fail stay in: no tool has navaid frequencies. Two questions needed US fixes that `get_waypoint` lacked until 3.1.15 ([#57](https://github.com/orad86/ai-aero-tools/issues/57)).
 - 62 questions give wide intervals. Repeats (`--reps`) show how steady the model is; they do not add questions.
 - The `code` arm on its own gets no search or fetch tool, so it cannot be expected to answer the live questions.
 
