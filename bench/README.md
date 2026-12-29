@@ -12,9 +12,50 @@ Does a model do aviation work better with these tools? Two tests, each giving th
 | `web`  | The provider's web search and page reading, plus the code sandbox. GitHub is blocked, because this repository holds the answers |
 | `aero` | Every ai-aero-tools tool, less those whose required key is not set                                                              |
 
+## When are the tools useful?
+
+From one run of each test with one model, `gpt-6.2-sol` at medium effort:
+
+| The task                                                                   | Do the tools help?                                                                                                |
+| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| A complete briefing: many current facts, and sums that build on them       | **Yes, clearly.** 10 of 10 fully right, against 0 of 10 with web search, at about a fifth of the cost             |
+| Wind at cruise level, and the flight time and fuel that follow from it     | **Yes, clearly.** 30 of 30 items; web search got none of them and said `UNKNOWN`                                  |
+| Current weather: METAR, TAF, SIGMETs, the significant weather chart        | **Yes against no tools** (0 of 64 items). Against web search, only a little: 64 against 59 of 64, faster, cheaper |
+| Airways, fixes and tasks of several steps                                  | **Yes against no tools.** Level with web search on accuracy, cheaper                                              |
+| Aviation formulas, planning arithmetic, US rules, well-known airport facts | **No.** The model got all 34 of those questions right with nothing                                                |
+| Preventing confident wrong answers                                         | **Not shown.** Without the tools the model mostly said `UNKNOWN`; wrong answers were rare in every arm            |
+| NOTAMs, ATC delays, written synopsis                                       | **Not tested**                                                                                                    |
+
+So: use them when an agent needs several current facts at once, or a forecast wind it can calculate with. For one METAR, web search does the job too. For theory and arithmetic, a strong model does not need them; a smaller model was not tested.
+
 ## Flight briefings
 
-No results yet: the paid run has not been made.
+### Results
+
+`gpt-6.2-sol` at medium effort, ai-aero-tools 3.1.18, 29 December 2026. One run of each flight in each arm, $4.61 in total, no attempts dropped.
+
+| Arm    | Whole briefing right | 95 % interval | Items right     | Wrong | Said unknown | Cost / briefing | Time / briefing |
+| ------ | -------------------- | ------------- | --------------- | ----- | ------------ | --------------- | --------------- |
+| `none` | 0/10                 | 0-28 %        | 26/123 (21 %)   | 1     | 96           | $0.007          | 10 s            |
+| `web`  | 0/10                 | 0-28 %        | 84/123 (68 %)   | 2     | 37           | $0.374          | 99 s            |
+| `aero` | 10/10                | 72-100 %      | 123/123 (100 %) | 0     | 0            | $0.080          | 33 s            |
+
+| Items                                                           | `none` | `web` | `aero` |
+| --------------------------------------------------------------- | ------ | ----- | ------ |
+| Live weather (SIGMET, QNH, categories, crosswind, arrival wind) | 0/56   | 52/56 | 56/56  |
+| Significant weather chart                                       | 0/8    | 7/8   | 8/8    |
+| Cruise headwind, flight time, fuel                              | 0/30   | 0/30  | 30/30  |
+| Distance, longest runway                                        | 19/20  | 19/20 | 20/20  |
+| Day or night on arrival                                         | 7/9    | 6/9   | 9/9    |
+
+- **Most of the gap is one thing: the forecast wind at cruise level.** Web search did not get it for any flight, and flight time and fuel depend on it. Without those three items `web` has 84 of 93 items and 4 of 10 briefings fully right; `aero` has all of them.
+- **The answer key was corrected after the run**, by checking every answer it marked wrong. It had placed a SIGMET over China on New York to Miami, refused two links to the same chart files on another NOAA server, and allowed only one length for the longest runway at LEMD and NZAA, where published sources differ. All saved answers were graded again: seven grades changed, four for `web`, two for `none`, one for `aero`. Before the correction the items right were 24, 80 and 122, and `aero` had 9 of 10 briefings right.
+- **The run found an error in the tools too.** They had the same SIGMET fault ([#68](https://github.com/orad86/ai-aero-tools/issues/68), fixed in 3.1.19). The model did not repeat it in its answer.
+- **The free check before the run found another**: one dropped request lost a whole report ([#64](https://github.com/orad86/ai-aero-tools/issues/64)). Version 3.1.17 tries again, and this run has that fix.
+- The run was made on a phone connection that dropped many new connections to Open-Meteo, so the computer redialled them after 2.5 seconds. The tools were not changed for it, but on such a line without that, `aero` would lose items.
+- The tools and the answer key both read aviationweather.gov and Open-Meteo. The run shows that the model gets and uses the right data, not that those sources are right.
+
+### What is asked
 
 A briefing is where a pilot or dispatcher needs many facts at once, all current and all right, so the main score is **whole briefing right**: every graded item correct. Item scores, wrong items and unknown items are reported beside it.
 
